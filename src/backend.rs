@@ -11,21 +11,30 @@ use std::{
     time::Instant,
 };
 
-static RUNTIME_ENVIRONMENT: Mutex<Option<(PathBuf, Environment)>> = Mutex::new(None);
-fn shared_environment(runtime: &Path) -> Result<Environment> {
-    let requested = runtime.canonicalize()?;
+static RUNTIME_ENVIRONMENT: Mutex<Option<(Option<PathBuf>, Environment)>> = Mutex::new(None);
+pub(crate) fn shared_environment(runtime: Option<&Path>, threads: usize) -> Result<Environment> {
+    let requested = runtime.map(Path::canonicalize).transpose()?;
     let mut slot = RUNTIME_ENVIRONMENT
         .lock()
         .map_err(|_| anyhow::anyhow!("ONNX environment lock poisoned"))?;
     if let Some((path, environment)) = slot.as_ref() {
         anyhow::ensure!(
-            *path == requested,
+            requested.is_none() || *path == requested,
             "Only one ONNX Runtime library can be used per process"
         );
         return Ok(environment.clone());
     }
-    let environment = ort::init_from(&requested)
-        .context("Load installed ONNX Runtime")?
+    let builder = match &requested {
+        Some(path) => ort::init_from(path).context("Load installed ONNX Runtime")?,
+        None => ort::init(),
+    };
+    let pool = ort::environment::GlobalThreadPoolOptions::default()
+        .with_intra_threads(threads)?
+        .with_spin_control(false)?;
+    let environment = builder
+        .with_name("iron-processor")
+        .with_telemetry(false)
+        .with_global_thread_pool(pool)
         .build()?;
     *slot = Some((requested, environment.clone()));
     Ok(environment)
@@ -54,7 +63,7 @@ impl AdaptiveSession {
         threads: usize,
         preference: DevicePreference,
     ) -> Result<Self> {
-        let environment = shared_environment(runtime)?;
+        let environment = shared_environment(Some(runtime), threads)?;
         let cpu = Self::builder(&environment, threads)?.commit_from_file(model)?;
         let mut gpu = None;
         let mut gpu_name = "";
@@ -112,6 +121,8 @@ impl AdaptiveSession {
         threads: usize,
     ) -> Result<ort::session::builder::SessionBuilder> {
         Ok(Session::builder(environment)?
+            .with_independent_thread_pool()
+            .map_err(|e| anyhow::anyhow!("{e}"))?
             .with_intra_threads(threads)
             .map_err(|e| anyhow::anyhow!("{e}"))?
             .with_inter_threads(1)

@@ -225,27 +225,25 @@ fn init_runtime(path: Option<&Path>, threads: usize) -> Result<(), OcriaError> {
             // only reader is the library about to be loaded below
             unsafe { std::env::set_var("ORT_DISABLE_TELEMETRY", "1") };
         }
-        // load the library first: the thread-pool options already call into it
-        let builder = match path {
-            Some(p) => ort::init_from(p).map_err(|e| e.to_string())?,
-            None => ort::init(),
-        };
-        let pool = ort::environment::GlobalThreadPoolOptions::default()
-            .with_intra_threads(threads)
-            .and_then(|o| o.with_spin_control(false))
-            .map_err(|e| e.to_string())?;
-        // ort enables ORT's event telemetry by default (ETW on Windows); keep it off everywhere
-        let env = builder
-            .with_name("liteparse-ocria")
-            .with_telemetry(false)
-            .with_global_thread_pool(pool)
-            .build()
-            .map_err(|e| e.to_string())?;
+        // Layout, orientation and recognition use the same process-wide ONNX environment.
+        let env = crate::backend::shared_environment(path, threads).map_err(|e| e.to_string())?;
         let _ = ENV.set(env);
         Ok(())
     })
     .clone()
     .map_err(OcriaError::Model)
+}
+
+#[cfg(all(test, not(target_arch = "wasm32")))]
+#[test]
+fn recognition_reuses_layout_environment() {
+    let Some(runtime) = std::env::var_os("IRON_ORT_LIBRARY") else {
+        return;
+    };
+    let runtime = PathBuf::from(runtime);
+    let _layout_environment = crate::backend::shared_environment(Some(&runtime), 2).unwrap();
+    init_runtime(Some(&runtime), 2).unwrap();
+    assert!(environment().is_some());
 }
 
 /// Sessions per model: the wide one, plus up to one two-thread session per two cores for pages
