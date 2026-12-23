@@ -1,0 +1,436 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Iron test viewer</title>
+<style>
+:root{font-family:system-ui,sans-serif;color:#18252b;background:#edf1f3;font-size:14px;line-height:1.45}
+*{box-sizing:border-box}body{margin:0}button,select,input{font:inherit}button,select,a{outline-offset:3px}
+.shell{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+aside{background:#17272f;color:#e7f0f3;padding:22px 14px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-size:19px;font-weight:750;margin:0 8px 26px}.brand small{display:block;color:#9eafb7;font-size:12px;font-weight:400;margin-top:1px}
+nav{display:grid;gap:6px}nav button{display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;color:inherit;border:1px solid transparent;border-radius:8px;background:transparent;padding:10px 11px;overflow-wrap:anywhere;cursor:pointer}
+nav button:hover{background:#243b45}nav button[aria-current=true]{background:#29424d;border-color:#4d7685}nav button small{color:#a9bdc5;font-size:11px}nav button span{font-weight:620}
+.status{font-size:10px;text-transform:uppercase;letter-spacing:.05em;font-weight:700;color:#b7d0d8}nav button[data-status=completed] .status{color:#86dba9}nav button[data-status=partial] .status{color:#ffcc80}
+main{padding:25px clamp(16px,3vw,44px);max-width:1450px;width:100%;margin:auto}
+h1{font-size:25px;margin:0 0 4px}h2{font-size:17px;margin:0}.sub{color:#566b75;margin:0 0 18px}.muted{color:#637781}
+.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+.metric,.panel{background:white;border:1px solid #d9e1e5;border-radius:9px}.metric{padding:12px}.metric strong{font-size:21px;display:block;line-height:1.25;color:#1d596a}.metric small{display:block;color:#657680;margin-top:3px}
+.toolbar{display:flex;align-items:flex-end;gap:10px;flex-wrap:wrap;padding:12px;margin-bottom:12px}.field{display:grid;gap:4px;min-width:0}.field label{font-size:12px;color:#566b75;font-weight:650}.file{flex:1 1 240px}select{padding:7px 10px;border:1px solid #c8d4db;background:#fff;color:inherit;border-radius:6px;min-width:0;max-width:100%}
+.btn{border:1px solid #bdcbd2;background:white;color:#233a45;border-radius:6px;padding:8px 12px;cursor:pointer;font-weight:600}.btn:disabled{opacity:.4;cursor:default}.btn:hover:not(:disabled){background:#eff6f8}.check{display:flex;align-items:center;gap:6px;align-self:center;padding-top:13px}
+.stagebar{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}.stagebar button{font-size:12px}.stagebar button[aria-pressed=true]{background:#215b6f;border-color:#215b6f;color:white}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.pair.single{grid-template-columns:minmax(0,1fr)}figure{margin:0;overflow:hidden;background:white;border:1px solid #d9e1e5;border-radius:9px}figcaption{font-weight:650;padding:10px;border-bottom:1px solid #e1e7eb}.imagewrap{background:#dce4e8;padding:8px;text-align:center}.imagewrap img{display:block;width:100%;height:auto;max-height:1000px;object-fit:contain;margin:auto}.imagewrap a{display:block}
+.details{margin-top:12px;padding:14px}.properties{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:10px}.properties div{background:#f2f6f8;padding:8px;border-radius:5px;overflow-wrap:anywhere}.properties small{display:block;color:#637781}.properties strong{font-size:13px}
+.planned{padding:20px}.steps{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.step{padding:8px 10px;background:#eaf2f4;border-radius:6px}.error{color:#8f2020;padding:15px;border:1px solid #e4aaaa;background:#fff6f6;border-radius:8px}.hidden{display:none!important}
+.layout-image{position:relative;width:100%;line-height:0}.layout-image img{max-height:none;width:100%;height:auto}.layout-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}.region-list{margin-top:14px;padding:14px}.region-list table{border-collapse:collapse;width:100%;font-size:13px;margin-top:10px}.region-list th,.region-list td{text-align:left;border-bottom:1px solid #e1e7eb;padding:7px 8px}.region-list th{color:#536a75}.region-list .region-number{font-weight:700}.region-list .region-count{color:#657680;font-size:12px}a{color:#176983}@media(max-width:820px){.shell{grid-template-columns:1fr}aside{position:static;height:auto}.brand{margin-bottom:12px}nav{grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}.metrics{grid-template-columns:repeat(2,1fr)}}@media(max-width:580px){.pair,.properties{grid-template-columns:1fr}.toolbar{align-items:stretch}.metrics{grid-template-columns:1fr 1fr}}
+
+.region-cards{display:grid;gap:10px;margin-top:12px}.region-card{border:1px solid #d9e1e5;border-radius:8px;background:#fff;overflow:hidden}.region-card header{padding:8px 12px;background:#f2f6f8;border-bottom:1px solid #d9e1e5;display:flex;flex-wrap:wrap;gap:8px;align-items:center}.region-card .crop-content{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;padding:12px;align-items:start}.region-card img{width:auto;max-width:100%;max-height:280px;object-fit:contain}.region-card pre,.document-page pre{white-space:pre-wrap;overflow-wrap:anywhere;margin:0;font:inherit}.region-card .excluded{color:#647781;padding:10px 12px}.region-card .route{margin-left:auto;color:#536a75;font-size:12px}.document-page{padding:clamp(16px,3vw,32px);background:white;font:15px/1.65 Georgia,serif;min-height:280px;overflow-wrap:anywhere}.document-page h2{font:700 18px/1.4 system-ui,sans-serif;margin:14px 0 8px}.document-page p{white-space:pre-wrap;margin:0 0 14px}.document-page .table-wrap,.region-card .table-wrap{overflow-x:auto;margin:10px 0}.document-page table,.region-card table{border-collapse:collapse;width:100%;font-size:13px}.document-page td,.document-page th,.region-card td,.region-card th{border:1px solid #aebec5;padding:6px;white-space:pre-wrap}.document-page .block-image{display:block;max-width:100%;max-height:340px;object-fit:contain;margin:12px auto}.document-page .formula{background:#f6f8fa;padding:10px;border-radius:5px;text-align:center;font-family:monospace}.document-page .chart-result{padding:10px;background:#f2f6f8;margin:10px 0}.document-page .block-warning{color:#a24b15;font:12px system-ui,sans-serif;margin-bottom:10px}.document-page .download{display:block;font:12px system-ui,sans-serif;margin-bottom:16px}.document-page .raw{font-family:monospace}.recognition-heading{padding:14px;margin-top:12px}.region-card .muted{font-size:12px}@media(max-width:700px){.region-card .crop-content{grid-template-columns:1fr}}
+
+.comparison-page{padding:16px;display:grid;gap:14px}.region-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.region-tools select{flex:1;min-width:120px}.region-tools .check{padding:0}.comparison-crop{padding:14px;background:#eef3f6;border:1px solid #d9e1e5;border-radius:8px;text-align:center}.comparison-crop p{margin:0 0 10px}.comparison-image{max-width:100%;max-height:480px;object-fit:contain;display:block;margin:auto}.comparison-output{border:1px solid #d9e1e5;border-radius:8px;overflow:hidden}.comparison-output-head{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 14px;background:#f2f6f8}.comparison-output pre{white-space:pre-wrap;overflow-wrap:anywhere;font:15px/1.55 system-ui,sans-serif;margin:0;padding:14px}.comparison-output .table-wrap{margin:12px}
+
+.chart-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.chart-card{min-width:0;border:1px solid #d9e1e5;border-radius:8px;overflow:hidden;background:#fff}
+.chart-card header{padding:12px;background:#f2f6f8;border-bottom:1px solid #d9e1e5}
+.chart-card header h2{margin:0 0 4px;font-size:15px}
+.chart-card header p{margin:0;color:#566b75;font-size:12px;overflow-wrap:anywhere}
+.chart-card .chart-output{padding:12px;overflow-wrap:anywhere}
+.chart-card .table-wrap{overflow:auto;max-height:420px;margin:6px 0 12px}
+.chart-card table{border-collapse:collapse;width:100%;font-size:12px}
+.chart-card th,.chart-card td{border:1px solid #bac9ce;text-align:left;padding:5px;white-space:pre-wrap}
+.chart-card th{background:#eef3f6;position:sticky;top:0}
+.chart-card pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.5 ui-monospace,monospace;margin:8px 0}
+.chart-card details{margin-top:12px;font-size:12px}
+.chart-card .chart-comment{margin:3px 0;font-size:12px;color:#4d626d}
+@media(max-width:1050px){.chart-results{grid-template-columns:minmax(0,1fr)}}
+.chart-results.has-pending{grid-template-columns:repeat(2,minmax(0,1fr))}.chart-card.pending{min-height:0}.chart-results.has-pending .chart-card.pending{grid-column:1/-1}.chart-card.pending .chart-output{padding:5px 12px}.chart-card.pending p{margin:4px 0}@media(max-width:700px){.chart-results.has-pending{grid-template-columns:minmax(0,1fr)}}.chart-preview{border:1px solid #d9e1e5;border-radius:7px;background:#fff;padding:4px;margin-bottom:10px}.chart-preview svg{display:block;width:100%;height:auto}.chart-plot-legend{display:flex;flex-wrap:wrap;gap:8px;padding:2px 8px 8px;font-size:11px}.chart-plot-legend span{display:inline-flex;align-items:center;gap:4px}.chart-plot-legend i{width:10px;height:10px;border-radius:2px}.chart-plot-note{font-size:11px;color:#536671;padding:0 8px;margin:0 0 5px}.chart-card .plot-unavailable{font-size:12px;color:#62747e;background:#f1f4f6;padding:8px;border-radius:6px}
+</style>
+</head>
+<body><div class="shell"><aside><div class="brand">IRON <small>Document processing · Test viewer</small></div><nav id="tests" aria-label="Test runs"></nav></aside>
+<main><header><h1 id="title">Test viewer</h1><p class="sub" id="description">Loading results…</p></header><div id="message"></div>
+<section id="completed" class="hidden">
+<div class="metrics" id="metrics"></div><section class="panel region-list hidden" id="gpu-comparison"><h2>GPU benchmark comparison</h2><table><thead><tr><th>Test</th><th>Pages</th><th>New stages</th><th>Full pipeline</th><th>GPU peak</th></tr></thead><tbody id="gpu-comparison-rows"></tbody></table></section>
+<div class="toolbar panel"><div class="field file"><label for="pdf">Document</label><select id="pdf"></select></div><div class="field"><label for="page">Page</label><select id="page"></select></div><button class="btn" id="prev" aria-label="Previous page" aria-keyshortcuts="ArrowLeft">← Prev</button><button class="btn" id="next" aria-label="Next page" aria-keyshortcuts="ArrowRight">Next →</button><label class="check"><input type="checkbox" id="compare" checked> <span id="compare-label">Compare with original</span></label><span id="navhint" class="muted" style="align-self:center;margin-top:13px;font-size:12px" aria-hidden="true">← / → pages</span></div>
+<div id="stages" class="stagebar" aria-label="Processing stage"></div>
+<div id="images" class="pair"></div>
+<section class="panel details"><h2 id="pageheading">Page details</h2><div class="properties" id="properties"></div></section>
+<section class="panel recognition-heading hidden" id="recognition-list"><h2 id="recognition-heading">Individual regions</h2><div class="region-cards" id="recognition-cards"></div></section><section class="panel region-list hidden" id="region-list"><h2>Detected layout regions</h2><p class="region-count" id="region-count"></p><table><thead><tr><th>Reading sequence</th><th>Class</th><th>Confidence</th><th>Bounds (px)</th></tr></thead><tbody id="region-rows"></tbody></table></section></section></main></div>
+<script src="chart_plots.js"></script>
+<script>
+"use strict";
+const el=id=>document.getElementById(id);
+const state={tests:[],manifest:null,index:0,stage:null,generation:0,regionIndex:0,regionPageKey:null,regionTextOnly:true,formulaTextOnly:false};
+const fmt=(v,d=2)=>typeof v==="number"&&Number.isFinite(v)?v.toFixed(d):"—";
+const rate=v=>fmt(v,typeof v==="number"&&v<0.1?3:2)+" pages/s";
+const make=(tag,text,cls)=>{const node=document.createElement(tag);if(text!==undefined)node.textContent=text;if(cls)node.className=cls;return node;};
+async function readJson(path){const response=await fetch(path,{cache:"no-store"});if(!response.ok)throw new Error(path+" ("+response.status+")");return response.json();}
+function showError(error){el("completed").classList.add("hidden");el("message").replaceChildren(make("div",error.message,"error"));}
+function renderTests(){el("tests").replaceChildren();for(const run of state.tests){const button=make("button");button.dataset.status=run.status;button.setAttribute("aria-current",String(state.manifest?.id===run.id));button.append(make("small",run.id),make("span",run.name),make("span",run.status,"status"));button.addEventListener("click",()=>{history.replaceState(null,"","#"+run.id);loadTest(run);});el("tests").append(button);}}
+function metric(label,value,detail){const box=make("div",undefined,"metric");box.append(make("strong",value),make("div",label),make("small",detail));return box;}
+function renderMetrics(){
+    const m=state.manifest.metrics||{},gpu=state.manifest.configuration?.transport;
+    if(state.manifest.configuration?.processor==="iron-local"){
+        const progress=m.recognition_summary||{},recognition=m.stage_pages_per_second?.recognition;
+        el("metrics").replaceChildren(
+            metric("Prepared",String(m.prepared_pages)+"/"+m.expected_pages,"Orientation · layout · crops"),
+            metric("Recognized",String(m.pages)+"/"+m.expected_pages,rate(recognition)+" · "+(progress.nano||0)+" Nano · "+(progress.paddle||0)+" Paddle regions"),
+            metric("Reconstructed",String(m.reconstructed_pages)+"/"+m.expected_pages,(state.manifest.documents||[]).length+" document exports"),
+            metric("Recognition errors",String(progress.errors||0),fmt(m.peak_rss_mib,0)+" MiB peak process estimate · "+(progress.truncated||0)+" truncated"));
+        return;
+    }
+    if(state.manifest.configuration?.chart_benchmark){
+        const cards=[metric("Original chart crops",String(m.charts),"Identical images · separate model runs")];
+        for(const model of Object.values(m.models||{})){
+            const completed=model.attempted?model.completed+"/"+m.charts+" charts":"Awaiting Colab results";
+            const detail=[completed,model.gpu,model.dtype,model.quantization&&model.quantization!=="none"?model.quantization:"",model.mean_seconds!=null?fmt(model.mean_seconds,2)+" s/chart":"",model.peak_gpu_mib!=null?fmt(model.peak_gpu_mib,0)+" MiB peak GPU":"",model.errors?model.errors+" errors":""].filter(Boolean).join(" · ");
+            cards.push(metric(model.name,model.charts_per_second!=null?fmt(model.charts_per_second,3)+" charts/s":"—",detail));
+        }
+        el("metrics").replaceChildren(...cards);return;
+    }
+    if(state.manifest.configuration?.classifier_mode==="paddle-trained"){
+        const base=state.manifest.rule_baseline?.metrics||{};
+        const scored=Object.values(m.classifier_counts||{}).reduce((sum,v)=>sum+v[0],0);
+        el("metrics").replaceChildren(
+            metric("Trained reconstruction",rate(m.processing_pages_per_second),fmt(m.postprocessing_seconds,3)+" s · "+m.pages+" pages"+(m.timing_trials?" · median of "+m.timing_trials.length:"")),
+            metric("Rule-based reconstruction",rate(base.processing_pages_per_second),fmt(base.postprocessing_seconds,3)+" s · same recognition cache"+(base.timing_trials?" · median of "+base.timing_trials.length:"")),
+            metric("Trained / rule time",fmt(m.postprocessing_seconds/base.postprocessing_seconds,2)+"×",fmt(m.model_load_seconds,3)+" s one-time model load"),
+            metric("Classifier candidates",String(scored),Object.entries(m.classifier_counts||{}).map(([family,v])=>family+": "+v[1]+"/"+v[0]+" accepted").join(" · ")),
+            metric("Trained peak RAM",fmt(m.peak_rss_mib,1)+" MiB","Rule-based: "+fmt(base.peak_rss_mib,1)+" MiB"));
+        return;
+    }
+    if(state.manifest.configuration?.postprocessor==="document"){
+        el("metrics").replaceChildren(
+            metric("Reconstruction speed",rate(m.processing_pages_per_second),fmt(m.postprocessing_seconds,3)+" s · cached recognition"),
+            metric("Documents",String(m.documents),m.pages+" source pages"),
+            metric("Reconstruction changes",String(m.event_count),Object.entries(m.reconstruction_events||{}).map(([kind,count])=>kind.replaceAll("_"," ")+": "+count).join(" · ")),
+            metric("Peak process RAM",fmt(m.peak_rss_mib,1)+" MiB",fmt(m.elapsed_seconds,3)+" s including export"));
+        return;
+    }
+    if(state.manifest.configuration?.processor==="multi"){
+        el("metrics").replaceChildren(
+            metric("Estimated pipeline speedup",fmt(m.speedup_vs_paddle)+"×","Historic Paddle GPU + measured local Nano"),
+            metric("Pure Paddle",rate(m.pages/m.reference_pipeline_seconds),fmt(m.reference_pipeline_seconds)+" s equivalent · "+m.pages+" pages"),
+            metric("Mixed pipeline estimate",rate(m.pages/m.estimated_hybrid_seconds),fmt(m.estimated_hybrid_seconds)+" s · reused Paddle timing"),
+            metric("Local Nano OCR",rate(m.nano_pages_per_second),fmt(m.nano_seconds)+" s · "+fmt(m.text_speedup)+"× text recognition speed · "+fmt(m.nano_peak_rss_mib,0)+" MiB RAM"+(m.formula_routed?" · "+fmt(m.formula_routed,0)+" formula-text regions sent to Paddle":"")));
+        return;
+    }
+    if(gpu){
+        el("metrics").replaceChildren(
+            metric("Recognition + assembly speed",rate(m.processing_pages_per_second),fmt(m.elapsed_seconds)+" s · "+m.pages+"/"+m.expected_pages+" pages"),
+            metric("Full pipeline speed",rate(m.end_to_end_pages_per_second),fmt(m.full_pipeline_seconds)+" s · includes cached layout in regional mode"),
+            metric("GPU inference",m.server_inference_seconds>0?rate(m.pages/m.server_inference_seconds):"—",m.server_inference_seconds>0?fmt(m.server_inference_seconds)+" s server work":"Server timing unavailable"),
+            metric("Peak GPU memory",m.gpu_peak_allocated_mib>0?fmt(m.gpu_peak_allocated_mib,1)+" MiB":"—",m.gpu_peak_reserved_mib>0?fmt(m.gpu_peak_reserved_mib,1)+" MiB reserved · "+(m.gpu_name||"GPU")+" · "+(m.dtype||""):"GPU memory telemetry unavailable"));
+        return;
+    }
+    el("metrics").replaceChildren(metric("Processing speed",rate(m.processing_pages_per_second),"Stages only · excludes rendering and saving"),metric("End-to-end speed",rate(m.end_to_end_pages_per_second),fmt(m.elapsed_seconds)+" s total · "+(state.manifest.pages.length)+" pages"),metric("Process CPU",fmt(m.cpu_percent,1)+"%","Relative to one logical CPU"),metric("Peak process RAM",fmt(m.peak_rss_mib,1)+" MiB",m.recognition_server_peak_rss_mib!=null?"Rust + model server peak RSS · "+(m.cpu_threads??"—")+" threads":"Sampled RSS · "+(m.cpu_threads??"—")+" ONNX threads"));
+}
+function renderGpuComparison(){
+    const section=el("gpu-comparison"),body=el("gpu-comparison-rows");
+    const runs=state.tests.filter(run=>run.summary);
+    section.classList.toggle("hidden",!state.manifest.configuration?.transport||!runs.length);
+    body.replaceChildren();
+    for(const run of runs){
+        const summary=run.summary,row=make("tr"),link=make("button",run.name,"btn");
+        link.addEventListener("click",()=>{history.replaceState(null,"","#"+run.id);loadTest(run);});
+        const title=make("td");title.append(link,make("div",summary.transport==="--results"?"Notebook batch":"Remote API","muted"));
+        row.append(title,make("td",summary.pages+"/"+summary.expected_pages),
+            make("td",rate(summary.processing_pages_per_second)),make("td",rate(summary.end_to_end_pages_per_second)),
+            make("td",summary.gpu_peak_allocated_mib>0?fmt(summary.gpu_peak_allocated_mib,0)+" MiB":"—"));
+        body.append(row);
+    }
+}
+function buildSelectors(){const pages=state.manifest.pages;const files=[...new Set(pages.map(p=>p.pdf))];el("pdf").replaceChildren(...files.map(name=>new Option(name,name)));syncSelectors();}
+function syncSelectors(){const pages=state.manifest.pages,p=pages[state.index];el("pdf").value=p.pdf;el("page").replaceChildren(...pages.map((item,i)=>({item,i})).filter(x=>x.item.pdf===p.pdf).map(x=>new Option("Page "+x.item.page+(x.item.chart_id?" · Region "+x.item.region_id:""),String(x.i))));el("page").value=String(state.index);el("prev").disabled=state.index===0;el("next").disabled=state.index===pages.length-1;}
+function renderStages(){el("stages").replaceChildren();const p=state.manifest.pages[state.index];for(const stage of state.manifest.stages){const b=make("button",stage.label,"btn");b.setAttribute("aria-pressed",String(state.stage===stage.id));b.disabled=!p.stages[stage.id];b.addEventListener("click",()=>{state.stage=stage.id;renderPage();});el("stages").append(b);}}
+const regionColors={text:"#1d64d1",table:"#009a69",image:"#de6400",doc_title:"#8b35b8",header:"#00869a",header_image:"#126b75",display_formula:"#be266e",inline_formula:"#a73d70",footer:"#80641c",paragraph_title:"#9a6500",algorithm:"#5968bd",chart:"#a74916",figure_title:"#bc5971"};
+const svgNode=(tag,attrs)=>{const e=document.createElementNS("http://www.w3.org/2000/svg",tag);for(const [key,value] of Object.entries(attrs))e.setAttribute(key,String(value));return e;};
+function imageFigure(label,entry){const fig=make("figure"),caption=make("figcaption",label+" · "+entry.width+" × "+entry.height),wrap=make("div",undefined,"imagewrap"),link=make("a"),img=make("img");link.href=entry.image;link.target="_blank";link.rel="noopener";img.src=entry.image;img.alt=label;
+    const regions=entry.metadata?.regions||entry.metadata?.prepared_regions?.filter(r=>r.route!=="skip");
+    if(Array.isArray(regions)){
+        const layer=make("div",undefined,"layout-image");layer.append(img);
+        const svg=svgNode("svg",{viewBox:"0 0 "+entry.width+" "+entry.height,class:"layout-overlay","aria-label":"Layout quadrilaterals",role:"img"});
+        const font=Math.max(14,entry.width/75),stroke=Math.max(2,entry.width/460);
+        for(const region of regions){
+            const color=regionColors[region.label]||"#725cbd";
+            const points=region.quad.map(p=>p.join(",")).join(" ");
+            svg.append(svgNode("polygon",{points,fill:color,"fill-opacity":0.10,stroke:color,"stroke-width":stroke}));
+        }
+        for(const region of regions){
+            const color=regionColors[region.label]||"#725cbd",text=region.id+" "+region.label+" "+Math.round(region.score*100)+"%";
+            const boxWidth=Math.min(entry.width,font*(text.length*0.58+0.6));
+            const x=Math.max(0,Math.min(region.bbox[0],entry.width-boxWidth));
+            const y=Math.max(0,Math.min(region.bbox[1]-font*1.3,entry.height-font*1.3));
+            svg.append(svgNode("rect",{x,y,width:boxWidth,height:font*1.3,fill:color,rx:2}));
+            const tx=svgNode("text",{x:x+font*.25,y:y+font,"font-size":font,fill:"#fff"});tx.textContent=text;svg.append(tx);
+        }
+        layer.append(svg);link.append(layer);
+    }else link.append(img);
+    wrap.append(link);fig.append(caption,wrap);return fig;
+}
+function addProperty(label,value){const box=make("div");box.append(make("small",label),make("strong",String(value)));el("properties").append(box);}
+function safeTable(text){
+    const wrap=make("div",undefined,"table-wrap");
+    if(/<table[\s>]/i.test(text)){
+        const parsed=new DOMParser().parseFromString(text,"text/html"), source=parsed.querySelector("table");
+        if(source){
+            const allowed=new Set(["TABLE","THEAD","TBODY","TFOOT","TR","TH","TD","CAPTION","BR"]);
+            function transfer(node,parent){
+                if(node.nodeType===Node.TEXT_NODE){parent.append(document.createTextNode(node.textContent));return;}
+                if(node.nodeType!==Node.ELEMENT_NODE)return;
+                if(!allowed.has(node.tagName)){parent.append(document.createTextNode(node.textContent));return;}
+                const safe=make(node.tagName.toLowerCase());
+                for(const attr of ["colspan","rowspan"]) {const n=Number(node.getAttribute(attr));if(n>1&&n<=100)safe.setAttribute(attr,String(n));}
+                for(const child of node.childNodes)transfer(child,safe);
+                parent.append(safe);
+            }
+            transfer(source,wrap);return wrap;
+        }
+    }
+    const pattern=/<(fcel|ecel|lcel|ucel|xcel|nl)>/gi;
+    const matches=[...text.matchAll(pattern)];
+    if(matches.length){
+        const rows=[[]];
+        for(let i=0;i<matches.length;i++){
+            const m=matches[i],kind=m[1].toLowerCase();
+            if(kind==="nl"){rows.push([]);continue;}
+            rows.at(-1).push({kind,text:text.slice(m.index+m[0].length,matches[i+1]?.index??text.length).trim()});
+        }
+        const table=make("table"),body=make("tbody");table.append(body);
+        for(let y=0;y<rows.length;y++){
+            if(!rows[y].length)continue;
+            const row=make("tr");
+            for(let x=0;x<rows[y].length;x++){
+                const cell=rows[y][x];
+                if(["lcel","ucel","xcel"].includes(cell.kind))continue;
+                const td=make("td",cell.text);let colspan=1,rowspan=1;
+                while(rows[y][x+colspan]?.kind==="lcel")colspan++;
+                while(rows[y+rowspan]?.[x]?.kind==="ucel")rowspan++;
+                td.colSpan=colspan;td.rowSpan=rowspan;row.append(td);
+            }
+            body.append(row);
+        }
+        wrap.append(table);return wrap;
+    }
+    const lines=text.trim().split("\n").filter(line=>line.includes("|"));
+    if(lines.length>1){
+        const table=make("table"),body=make("tbody");table.append(body);
+        const grid=lines.filter(line=>!/^\s*\|?[\s|:-]+\|?\s*$/.test(line))
+            .map(line=>line.trim().replace(/^\||\|$/g,"").split("|"));
+        const columns=Math.max(...grid.map(row=>row.length));
+        if(grid[0]?.length===columns-1&&lines[0].trim().startsWith("|"))grid[0].unshift("");
+        for(const [index,cells] of grid.entries()){
+            const row=make("tr");
+            for(const cell of cells)row.append(make(index===0?"th":"td",cell.trim()));
+            body.append(row);
+        }
+        wrap.append(table);return wrap;
+    }
+    return make("pre",text,"raw");
+}
+function cropImage(region,cls){
+    const img=make("img",undefined,cls);img.src=region.crop;img.alt=region.label+" region "+region.id;img.loading="lazy";return img;
+}
+function recognizedContent(block,assembly=false){
+    const text=block.text||"";
+    if(block.error)return make("p",block.error,"block-warning");
+    if(block.route==="table")return safeTable(text);
+    if(block.route==="formula")return make("pre",text,"formula");
+    if(block.route==="chart"){
+        const div=make("div",undefined,"chart-result");
+        if(assembly&&block.crop)div.append(cropImage(block,"block-image"));
+        div.append(assembly&&(text.includes("|")||/<table[\s>]/i.test(text))?safeTable(text):make("pre",text||"No chart text returned"));return div;
+    }
+    if(block.route==="image")return assembly&&block.crop?cropImage(block,"block-image"):make("p","Image retained as an asset.","muted");
+    return make(assembly&&["doc_title","paragraph_title"].includes(block.label)?"h2":"p",text||"No text returned");
+}
+function markdownContent(text){
+    const wrap=make("div");
+    const segments=text.split(/(<table[\s>][\s\S]*?<\/table>)/gi);
+    for(const segment of segments){
+        if(/^<table[\s>]/i.test(segment)){wrap.append(safeTable(segment));continue;}
+        for(const block of segment.trim().split(/\n\s*\n/)){
+            if(!block.trim())continue;
+            const lines=block.split("\n");
+            if(lines.length>1&&lines.every(line=>line.includes("|"))){wrap.append(safeTable(block));continue;}
+            if(/^#{1,6}\s/.test(block))wrap.append(make("h2",block.replace(/^#{1,6}\s+/,"")));
+            else wrap.append(make("p",block));
+        }
+    }
+    return wrap;
+}
+function assemblyFigure(entry,title){
+    const figure=make("figure"),page=make("article",undefined,"document-page");
+    figure.append(make("figcaption",title||(entry.metadata.full_page_text!==undefined?"Full-page recognition · model reading order":"Assembled page · reading order")),page);
+    if(entry.metadata.markdown_file){
+        const a=make("a","Download page Markdown","download");a.href=entry.metadata.markdown_file;a.download="";page.append(a);
+    }
+    for(const [key,label] of [["document_markdown_file","Download full document Markdown"],["document_json_file","Download structured document JSON"]]){
+        if(entry.metadata[key]){const a=make("a",label,"download");a.href=entry.metadata[key];a.download="";page.append(a);}
+    }
+    if(entry.metadata.classifier_decisions?.length){
+        const box=make("details");box.append(make("summary",entry.metadata.classifier_decisions.length+" classifier candidates"));
+        const table=make("table"),head=make("thead"),body=make("tbody"),header=make("tr");
+        for(const label of ["Classifier","Regions","Probability","Threshold","Gate"])header.append(make("th",label));
+        head.append(header);table.append(head,body);
+        for(const d of entry.metadata.classifier_decisions){
+            const row=make("tr");
+            for(const value of [d.family,d.sources.map(v=>"p"+v.page+" #"+v.id).join(" → "),fmt(d.probability,3),fmt(d.threshold,2),d.probability>=d.threshold?"Accepted":"Rejected"])row.append(make("td",value));
+            body.append(row);
+        }
+        box.append(table);page.append(box);
+    }
+    if(entry.metadata.reconstruction_events?.length){
+        const changes=make("details");changes.append(make("summary",entry.metadata.reconstruction_events.length+" reconstruction changes"));
+        const items=make("ul");
+        for(const event of entry.metadata.reconstruction_events){
+            const sources=(event.sources||[]).map(source=>"p"+source.page+" #"+source.id).join(", ");
+            items.append(make("li",event.kind.replaceAll("_"," ")+": "+event.detail+(sources?" ("+sources+")":"")));
+        }
+        changes.append(items);page.append(changes);
+    }
+    if(entry.metadata.raw_response_file){const a=make("a","Download raw model responses","download");a.href=entry.metadata.raw_response_file;a.download="";page.append(a);}
+    if(entry.metadata.full_page_text!==undefined){page.append(markdownContent(entry.metadata.full_page_text));if(entry.metadata.truncated)page.append(make("p","Recognition reached the token limit.","block-warning"));}
+    for(const block of entry.metadata.assembled_blocks||[]){
+        page.append(recognizedContent(block,true));
+        if(block.truncated)page.append(make("p","Recognition reached the token limit.","block-warning"));
+    }
+    return figure;
+}
+function renderRecognition(metadata){
+    const regions=metadata.prepared_regions||metadata.recognized_regions, section=el("recognition-list"),cards=el("recognition-cards");
+    section.classList.toggle("hidden",!Array.isArray(regions));cards.replaceChildren();
+    if(!regions)return;
+    el("recognition-heading").textContent=metadata.recognized_regions?"Region recognition results":"Prepared crops and routing";
+    for(const r of regions){
+        const card=make("article",undefined,"region-card"),header=make("header");
+        header.append(make("strong",r.id+" · "+r.label.replaceAll("_"," ")),make("span",r.route==="skip"?"Excluded":(r.source_model||r.prompt||"Keep image"),"route"));
+        if(r.seconds!==undefined&&r.prompt)header.append(make("span",fmt(r.seconds)+" s","muted"));
+        card.append(header);
+        if(r.route==="skip"){card.append(make("div","Excluded from recognition and assembly · "+(r.excluded_reason||"layout class"),"excluded"));cards.append(card);continue;}
+        const content=make("div",undefined,"crop-content");
+        if(r.crop)content.append(cropImage(r));
+        const output=make("div");
+        if(r.text!==undefined){output.append(recognizedContent(r));if(r.route==="table"&&r.text){const raw=make("details");raw.append(make("summary","Raw recognition"),make("pre",r.text));output.append(raw);}}
+        else output.append(make("p",r.crop_width+" × "+r.crop_height+" px","muted"));
+        if(r.truncated)output.append(make("p","Token limit reached","block-warning"));
+        content.append(output);card.append(content);cards.append(card);
+    }
+}
+
+function chartComparisonFigure(entry){
+    const figure=make("figure"),content=make("div",undefined,"comparison-page");
+    const chart=entry.metadata.chart;
+    figure.append(make("figcaption",chart.id.replace("_"," ").toUpperCase()+" · region "+chart.region_id+" · "+chart.width+" × "+chart.height+" px"),content);
+    const crop=make("div",undefined,"comparison-crop"),link=make("a");
+    link.href=chart.crop;link.target="_blank";link.rel="noopener";
+    link.append(cropImage({...chart,id:chart.region_id,label:"Chart"},"comparison-image"));
+    crop.append(make("p","Original crop sent to all three models"),link);content.append(crop);
+    const outputs=[...entry.metadata.chart_outputs].sort((a,b)=>Number(a.status==="pending")-Number(b.status==="pending"));
+    const grid=make("div",undefined,"chart-results");
+    grid.classList.toggle("has-pending",outputs.filter(output=>output.status!=="pending").length<=2&&outputs.some(output=>output.status==="pending"));
+    const allPreviews=outputs.map(output=>ChartPlots.previews(output));
+    const dataDomain=ChartPlots.limits(allPreviews.map(previews=>previews.filter(v=>v.coordinate_space!=="pixels")));
+    const pixelDomain=ChartPlots.limits(allPreviews.map(previews=>previews.filter(v=>v.coordinate_space==="pixels")));
+    for(const [outputIndex,output] of outputs.entries()){
+        const card=make("article",undefined,"chart-card"),head=make("header"),body=make("div",undefined,"chart-output");
+        head.append(make("h2",output.name));
+        const details=[output.cached?"Cached Paddle · historical timing":null,output.gpu,output.dtype,output.quantization&&output.quantization!=="none"?output.quantization:null,
+            output.seconds!=null?fmt(output.seconds,2)+" s":null,output.completion_tokens!=null?output.completion_tokens+" output tokens":null,
+            output.peak_gpu_mib!=null?fmt(output.peak_gpu_mib,0)+" MiB peak GPU":null].filter(Boolean);
+        if(details.length)head.append(make("p",details.join(" · ")));
+        card.append(head,body);grid.append(card);
+        if(output.status==="pending"){card.classList.add("pending");body.append(make("p","Awaiting model result","muted"));continue;}
+        if(output.error)body.append(make("p",output.error,"block-warning"));
+        if(output.truncated)body.append(make("p","Output reached token limit","block-warning"));
+        if(output.coordinate_space==="pixels")body.append(make("p","Pixel coordinates · numeric axes could not be calibrated.","block-warning"));
+        if(output.calibration_error)body.append(make("p",output.calibration_error,"muted"));
+        const previews=allPreviews[outputIndex];
+        if(previews.length){for(const preview of previews)body.append(ChartPlots.svgPlot(preview,preview.coordinate_space==="pixels"?pixelDomain:dataDomain));}
+        else if(!output.error)body.append(make("p","No plottable numeric values returned.","plot-unavailable"));
+        const tableDetails=make("details");tableDetails.append(make("summary","Extracted data"));
+        if(output.csv_tables?.length){
+            for(const data of output.csv_tables){
+                for(const comment of data.comments||[])tableDetails.append(make("p",comment,"chart-comment"));
+                const wrap=make("div",undefined,"table-wrap"),table=make("table"),tbody=make("tbody");
+                data.rows.forEach((cells,index)=>{
+                    const row=make("tr");for(const cell of cells)row.append(make(index===0?"th":"td",cell));tbody.append(row);
+                });table.append(tbody);wrap.append(table);tableDetails.append(wrap);
+            }
+        }else if(output.text){
+            const shownText=output.display_text||output.text;
+            tableDetails.append(shownText.includes("|")||/<table[\s>]/i.test(shownText)?safeTable(shownText):make("pre",shownText));
+        }else if(!output.error){body.append(make("p","No chart text returned","muted"));}
+        if(output.text){
+            body.append(tableDetails);
+            const raw=make("details");raw.append(make("summary","Raw model response"),make("pre",output.text));body.append(raw);
+        }
+    }
+    content.append(grid);return figure;
+}
+
+function regionCompareItems(entry){
+    const all=entry.metadata.region_comparisons||[];
+    if(state.formulaTextOnly)return all.filter(r=>r.formula_routed);
+    return state.regionTextOnly?all.filter(r=>r.source_model?.startsWith("OCRia")||r.formula_routed):all;
+}
+function regionComparisonFigure(entry){
+    const figure=make("figure"),content=make("div",undefined,"comparison-page");
+    figure.append(make("figcaption","Same region · original Paddle and mixed output"),content);
+    const page=state.manifest.pages[state.index],key=state.manifest.id+"|"+page.pdf+"|"+page.page;
+    if(state.regionPageKey!==key){state.regionPageKey=key;state.regionIndex=0;}
+    const items=regionCompareItems(entry);
+    state.regionIndex=Math.max(0,Math.min(state.regionIndex,items.length-1));
+    const tools=make("div",undefined,"region-tools"),select=make("select"),previous=make("button","← Region","btn"),next=make("button","Region →","btn");
+    const label=make("label",undefined,"check"),filter=make("input");filter.type="checkbox";filter.checked=state.regionTextOnly;label.append(filter,document.createTextNode("Text only"));
+    select.setAttribute("aria-label","Choose region");
+    for(const [i,r] of items.entries())select.append(new Option("Region "+r.id+" · "+r.label.replaceAll("_"," "),String(i)));
+    select.value=String(state.regionIndex);
+    previous.disabled=!items.length||state.regionIndex===0;
+    next.disabled=!items.length||state.regionIndex===items.length-1;
+    previous.onclick=()=>{state.regionIndex--;renderPage();};next.onclick=()=>{state.regionIndex++;renderPage();};
+    select.onchange=()=>{state.regionIndex=Number(select.value);renderPage();};
+    filter.onchange=()=>{state.regionTextOnly=filter.checked;state.regionIndex=0;renderPage();};
+    const mathLabel=make("label",undefined,"check"),mathFilter=make("input");mathFilter.type="checkbox";mathFilter.checked=state.formulaTextOnly;mathLabel.append(mathFilter,document.createTextNode("Formula text only"));mathFilter.onchange=()=>{state.formulaTextOnly=mathFilter.checked;state.regionIndex=0;renderPage();};tools.append(previous,select,next,label,mathLabel);content.append(tools);
+    if(!items.length){content.append(make("p","No matching regions on this page. Change the filters to view other regions.","muted"));return figure;}
+    const r=items[state.regionIndex],crop=make("div",undefined,"comparison-crop");
+    crop.append(make("p","Region "+r.id+" · "+r.label+" · "+r.crop_width+" × "+r.crop_height+" px","muted"),cropImage(r,"comparison-image"));
+    content.append(crop);
+    if(r.formula_routed)content.append(make("p","Text overlaps a detected formula. The entire text region is routed to PaddleOCR.","muted"));
+    function output(label,text,error,seconds){
+        const panel=make("section",undefined,"comparison-output"),head=make("div",undefined,"comparison-output-head");
+        head.append(make("h2",label),make("span",fmt(seconds,3)+" s","muted"));
+        panel.append(head);
+        if(error)panel.append(make("p",error,"block-warning"));
+        else if(r.route==="table"&&text)panel.append(safeTable(text));
+        else panel.append(make("pre",text||((r.route==="image")?"Image retained":"No text returned")));
+        return panel;
+    }
+    content.append(output("PaddleOCR-VL-1.8 · reference",r.paddle_text,r.paddle_error,r.paddle_seconds),
+        output("MultiProcessor · "+r.source_model,r.mixed_text,r.mixed_error,r.mixed_seconds));
+    if(r.source_model?.startsWith("OCRia")&&r.mixed_seconds>0){
+        content.append(make("p","Region recognition speedup: "+fmt(r.paddle_seconds/r.mixed_seconds)+"× (historic T4 Paddle vs local CPU Nano)","muted"));
+    }
+    return figure;
+}
+function renderPage(){const p=state.manifest.pages[state.index];if(!p.stages[state.stage])state.stage=Object.keys(p.stages).at(-1);syncSelectors();renderStages();const images=el("images");images.replaceChildren();const isChartComparison=state.stage==="chart_comparison",isRegionComparison=state.stage==="region_comparison";el("compare-label").textContent=state.stage==="reconstruction"&&p.stages.rules_reconstruction?"Compare trained / rules":state.stage==="reconstruction"?"Compare before / after":"Compare with original";el("navhint").textContent=isChartComparison?"← / → charts":isRegionComparison?"← / → regions":"← / → pages";el("compare").closest("label").classList.toggle("hidden",isRegionComparison||isChartComparison);const compare=!isRegionComparison&&!isChartComparison&&el("compare").checked&&state.stage!=="original"&&p.stages.original;images.classList.toggle("single",!compare);if(compare)images.append(state.stage==="reconstruction"&&p.stages.rules_reconstruction?assemblyFigure(p.stages.rules_reconstruction,"Rule-based reconstruction"):state.stage==="reconstruction"&&p.stages.assembly?assemblyFigure(p.stages.assembly,"Before reconstruction"):imageFigure("Original",p.stages.original));const stage=state.manifest.stages.find(s=>s.id===state.stage),entry=p.stages[state.stage];images.append(isChartComparison?chartComparisonFigure(entry):entry.metadata?.region_comparisons?regionComparisonFigure(entry):(entry.metadata?.assembled_blocks||entry.metadata?.full_page_text!==undefined)?assemblyFigure(entry,state.stage==="reconstruction"?(p.stages.rules_reconstruction?"Paddle trained reconstruction":"After document reconstruction"):undefined):imageFigure(stage?.label||state.stage,entry));renderRecognition(entry.metadata||{});el("pageheading").textContent=p.pdf+" · page "+p.page+(p.chart_id?" · region "+p.region_id:"")+" ("+(state.index+1)+"/"+state.manifest.pages.length+")";el("properties").replaceChildren();addProperty("Stage",stage?.label||state.stage);if(!isChartComparison){addProperty("Stage time",fmt((entry.seconds||0)*1000,1)+" ms");const speed=state.manifest.metrics?.stage_pages_per_second?.[state.stage];if(typeof speed==="number")addProperty("Batch stage speed",rate(speed));addProperty("Page total",fmt((p.elapsed_seconds||0)*1000,1)+" ms");}else{addProperty("Crop",entry.width+" × "+entry.height+" px");addProperty("Chart",p.chart_id);}for(const [key,value] of Object.entries(entry.metadata||{})){if(key==="class_scores"||key==="footer_candidate"||key==="regions"||key==="class_counts"||key==="prepared_regions"||key==="recognized_regions"||key==="assembled_blocks"||key==="markdown"||key==="full_page_text"||key==="region_comparisons"||key==="reconstruction_events"||key==="classifier_decisions"||key==="chart"||key==="chart_outputs")continue;const label=key.replaceAll("_"," ");let shown=typeof value==="number"?fmt(value, key==="confidence"?3:1):Array.isArray(value)?value.map(x=>typeof x==="number"?fmt(x,0):x).join(", "):String(value);if(key==="confidence")shown=fmt(value*100,1)+"%";if(key.endsWith("_percent"))shown=fmt(value,1)+"%";addProperty(label,shown);}const footer=entry.metadata?.footer_candidate;if(footer){addProperty("Footer candidate bounds",footer.top+"–"+footer.bottom+" px");addProperty("Footer blank gap",footer.preceding_blank_gap_px+" px");addProperty("Footer geometry check",footer.confirmed_by_geometry?"Accepted by geometry":"Retained as ambiguous");}const list=el("region-list"),body=el("region-rows"),regions=entry.metadata?.regions;list.classList.toggle("hidden",!Array.isArray(regions));body.replaceChildren();if(Array.isArray(regions)){el("region-count").textContent=regions.length+" regions in decoded order · confidence threshold "+fmt(entry.metadata.confidence_threshold*100,0)+"%";for(const region of regions){const row=make("tr");const number=make("td",String(region.id),"region-number");number.style.color=regionColors[region.label]||"#725cbd";row.append(number,make("td",region.label),make("td",fmt(region.score*100,1)+"%"),make("td",(region.crop_box||region.bbox).map(v=>Math.round(v)).join(", ")));body.append(row);}}}
+async function loadTest(run){const generation=++state.generation;el("message").replaceChildren();el("completed").classList.add("hidden");try{const manifest=await readJson(run.manifest);if(generation!==state.generation)return;const oldPage=state.manifest?.pages?.[state.index];state.manifest=manifest;const match=oldPage?manifest.pages.findIndex(p=>p.pdf===oldPage.pdf&&p.page===oldPage.page):-1;state.index=Math.max(0,match);state.stage=manifest.stages.at(-1).id;el("title").textContent=manifest.name;el("description").textContent=manifest.id+" · "+manifest.description;const crop=manifest.metrics?.blank_border_summary;if(crop){el("description").textContent+=" · "+crop.pages_cropped+"/"+manifest.pages.length+" pages cropped · "+fmt(crop.average_area_removed_percent,1)+"% mean area removed";if(typeof crop.footers_removed==="number")el("description").textContent+=" · "+crop.footers_removed+" footer bands removed";}const layout=manifest.metrics?.layout_summary;if(layout)el("description").textContent+=" · "+layout.regions+" layout regions · "+fmt(layout.layout_pages_per_second)+" layout pages/s";const recognition=manifest.metrics?.recognition_summary;if(recognition)el("description").textContent+=" · "+recognition.recognized+" recognized · "+(recognition.charts_recognized==null?"":recognition.charts_recognized+" charts · ")+recognition.skipped_headers_footers_numbers+" excluded · "+recognition.errors+" errors";const comparison=manifest.comparison;if(comparison)el("description").textContent+=" · "+fmt(comparison.processing_speedup)+"× faster preprocessing vs Python · "+comparison.identical_crop_and_orientation_decisions+"/"+comparison.pages_compared+" matching decisions";renderTests();if(manifest.status==="planned"){const box=make("div",undefined,"panel planned");box.append(make("h2","Planned test"),make("p","This test has no recorded output yet.","muted"));const steps=make("div",undefined,"steps");for(const [i,s] of manifest.stages.entries()){if(i)steps.append(make("span","→"));steps.append(make("span",s.label,"step"));}box.append(steps);el("message").append(box);return;}renderMetrics();renderGpuComparison();buildSelectors();renderPage();el("completed").classList.remove("hidden");}catch(e){if(generation===state.generation)showError(e);}}
+el("pdf").addEventListener("change",()=>{state.index=state.manifest.pages.findIndex(p=>p.pdf===el("pdf").value);renderPage();});el("page").addEventListener("change",()=>{state.index=Number(el("page").value);renderPage();});el("prev").addEventListener("click",()=>{if(state.index>0){state.index--;renderPage();}});el("next").addEventListener("click",()=>{if(state.index<state.manifest.pages.length-1){state.index++;renderPage();}});el("compare").addEventListener("change",renderPage);
+document.addEventListener("keydown",event=>{
+    if(event.defaultPrevented||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+       !state.manifest||!["completed","partial"].includes(state.manifest.status)||
+       el("completed").classList.contains("hidden"))return;
+    const target=event.target;
+    if(target instanceof HTMLElement&&(target.isContentEditable||target.closest("input,select,textarea")))return;
+    if(event.key==="ArrowLeft"||event.key==="ArrowRight"){
+        event.preventDefault();
+        if(state.stage==="region_comparison"){const entry=state.manifest.pages[state.index].stages.region_comparison;const items=regionCompareItems(entry);state.regionIndex=Math.max(0,Math.min(items.length-1,state.regionIndex+(event.key==="ArrowLeft"?-1:1)));renderPage();return;}
+        const nextIndex=state.index+(event.key==="ArrowLeft"?-1:1);
+        if(nextIndex>=0&&nextIndex<state.manifest.pages.length){
+            state.index=nextIndex;
+            renderPage();
+        }
+    }
+});
+
+(async()=>{try{const registry=await readJson("tests.json");state.tests=registry.tests;renderTests();if(state.tests.length)await loadTest(state.tests.find(t=>t.id===location.hash.slice(1))||state.tests.find(t=>t.status==="completed")||state.tests[0]);else el("description").textContent="No tests registered yet.";}catch(e){showError(new Error("Open this viewer through a local HTTP server. "+e.message));}})();
+</script></body></html>
